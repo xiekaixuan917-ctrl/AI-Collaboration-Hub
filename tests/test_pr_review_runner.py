@@ -32,6 +32,15 @@ class ReviewRunnerTests(unittest.TestCase):
         self.assertFalse(deepseek_is_authorized("workflow_dispatch", "false", "configured"))
         self.assertFalse(deepseek_is_authorized("workflow_dispatch", "true", ""))
 
+    def test_manual_deepseek_selection_never_also_calls_openrouter(self):
+        providers = configured_providers(True, "deepseek-key", "openrouter-key")
+        self.assertEqual(len(providers), 1)
+        self.assertEqual(providers[0][0], "DeepSeek (manual one-run opt-in)")
+
+    def test_missing_deepseek_key_does_not_fall_back_to_openrouter(self):
+        self.assertEqual(configured_providers(True, "", "openrouter-key"), [])
+        self.assertEqual(configured_providers(False, "", "openrouter-key")[0][0], "OpenRouter free route")
+
 
 if __name__ == "__main__":
     unittest.main()
