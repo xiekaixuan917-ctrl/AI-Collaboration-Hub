@@ -81,15 +81,21 @@ def main():
             own.append(pr)
     own = own[:MAX_PRS_PER_RUN]
 
-    allow_paid = os.environ.get("ALLOW_PAID_MODELS", "").strip().lower() in ("true", "1", "yes", "on")
+    manual_deepseek_opt_in = (
+        event == "workflow_dispatch"
+        and os.environ.get("ENABLE_DEEPSEEK", "").strip().lower() in ("true", "1", "yes", "on")
+    )
     deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
     openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    selected_pr = os.environ.get("PR_NUMBER", "").strip()
+    if manual_deepseek_opt_in and not selected_pr:
+        sys.exit("Paid DeepSeek review requires a single explicit PR_NUMBER on workflow_dispatch")
     providers = []
     if openrouter_key:
         providers.append(("OpenRouter free route", "https://openrouter.ai/api/v1", openrouter_key,
                           os.environ.get("OPENROUTER_MODEL", "openrouter/free")))
-    if deepseek_key and allow_paid:
-        providers.append(("DeepSeek", "https://api.deepseek.com", deepseek_key,
+    if deepseek_key and manual_deepseek_opt_in:
+        providers.append(("DeepSeek (manual one-run opt-in)", "https://api.deepseek.com", deepseek_key,
                           os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")))
 
     lines = ["# Automated pull-request review", "",
@@ -97,14 +103,14 @@ def main():
              "- Trigger: " + event,
              "- PRs inspected: " + str(len(own)),
              "- Maximum PRs per run: " + str(MAX_PRS_PER_RUN),
-             "- DeepSeek paid calls: " + ("explicitly enabled" if allow_paid and deepseek_key else "disabled"),
+             "- DeepSeek paid calls: " + ("explicitly authorized for this manual run" if manual_deepseek_opt_in and deepseek_key else "disabled"),
              "- This workflow is read-only: it does not comment, approve, merge, or modify repository files.", ""]
 
     if not own:
         lines += ["No open pull requests from branches in this repository were selected.", ""]
     if not providers:
         lines += ["## Provider status", "",
-                  "No AI provider was called. Configure OPENROUTER_API_KEY for the OpenRouter free route, or explicitly opt in to paid DeepSeek by setting both DEEPSEEK_API_KEY and ALLOW_PAID_MODELS=true.", ""]
+                  "No AI provider was called. Configure OPENROUTER_API_KEY for the OpenRouter free route. DeepSeek requires a manual workflow dispatch, one numeric PR_NUMBER, ENABLE_DEEPSEEK=true, and DEEPSEEK_API_KEY.", ""]
 
     for pr in own:
         number = pr["number"]
