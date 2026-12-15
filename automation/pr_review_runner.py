@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -7,6 +8,20 @@ from datetime import datetime, timezone
 MAX_DIFF_CHARS = 12000
 MAX_PRS_PER_RUN = 5
 MAX_OUTPUT_TOKENS = 1200
+
+SECRET_PATTERNS = [
+    re.compile(r"(?i)(api[_-]?key|token|secret|password)[^\S\r\n]*[:=][^\S\r\n]*[^\s,;]{12,}"),
+    re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/-]{12,}"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----")
+]
+
+def redact_secrets(value):
+    for pattern in SECRET_PATTERNS:
+        value = pattern.sub("[REDACTED_SECRET]", value)
+    return value
 
 def github_get(url, token, accept="application/vnd.github+json"):
     req = urllib.request.Request(url, headers={
@@ -21,6 +36,8 @@ def github_get(url, token, accept="application/vnd.github+json"):
 def get_prs(repo, token):
     selected = os.environ.get("PR_NUMBER", "").strip()
     if selected:
+        if not selected.isdigit():
+            sys.exit("PR_NUMBER must be a numeric pull request number")
         return [json.loads(github_get(f"https://api.github.com/repos/{repo}/pulls/{selected}", token))]
     return json.loads(github_get(f"https://api.github.com/repos/{repo}/pulls?state=open&per_page=100", token))
 
@@ -98,7 +115,7 @@ def main():
         try:
             diff = github_get(diff_url, token, "application/vnd.github.v3.diff").decode("utf-8", errors="replace")
             truncated = len(diff) > MAX_DIFF_CHARS
-            diff = diff[:MAX_DIFF_CHARS]
+            diff = redact_secrets(diff[:MAX_DIFF_CHARS])
             task = (
                 f"Review this pull request. Title: {title}\nURL: {url}\n"
                 f"Base: {(pr.get('base') or {}).get('ref')}\nHead: {(pr.get('head') or {}).get('ref')}\n"
@@ -114,7 +131,7 @@ def main():
             for name, base, key, model in providers:
                 try:
                     result = review_with_provider(name, base, key, model, task)
-                    lines += [f"### {name} ({model})", "", result["content"], "",
+                    lines += [f"### {name} ({model})", "", redact_secrets(result["content"]), "",
                               "Usage metadata: " + json.dumps(result["usage"], ensure_ascii=False), ""]
                 except Exception as exc:
                     lines += [f"### {name}: provider error", "", str(exc)[:500], ""]
