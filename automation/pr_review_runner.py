@@ -10,12 +10,12 @@ MAX_PRS_PER_RUN = 5
 MAX_OUTPUT_TOKENS = 1200
 
 SECRET_PATTERNS = [
-    re.compile(r"(?i)(api[_-]?key|token|secret|password)[^\\S\\r\\n]*[:=][^\\S\\r\\n]*[^\\s,;]{12,}"),
-    re.compile(r"(?i)Bearer\\s+[A-Za-z0-9._~+/-]{12,}"),
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}\\b"),
-    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
+    re.compile(r"(?i)(api[_-]?key|token|secret|password)[^\S\r\n]*[:=][^\S\r\n]*[^\s,;]{12,}"),
+    re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/-]{12,}"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----"),
 ]
 
 
@@ -89,7 +89,7 @@ def review_with_provider(name, base, key, model, task):
         raise RuntimeError(name + " returned no choices")
     content = (choices[0].get("message") or {}).get("content", "")
     if isinstance(content, list):
-        content = "\\n".join(str(x.get("text", x)) if isinstance(x, dict) else str(x) for x in content)
+        content = "\n".join(str(x.get("text", x)) if isinstance(x, dict) else str(x) for x in content)
     return {"provider": name, "model": model, "content": str(content), "usage": data.get("usage") or {}}
 
 
@@ -166,12 +166,12 @@ def main():
                 ]
                 continue
             task = (
-                f"Review this pull request. Title: {title}\\nURL: {url}\\n"
-                f"Base: {(pr.get('base') or {}).get('ref')}\\nHead: {(pr.get('head') or {}).get('ref')}\\n"
-                f"Diff truncated: {truncated}\\n\\n"
+                f"Review this pull request. Title: {title}\nURL: {url}\n"
+                f"Base: {(pr.get('base') or {}).get('ref')}\nHead: {(pr.get('head') or {}).get('ref')}\n"
+                f"Diff truncated: {truncated}\n\n"
                 "Check correctness, security, secrets exposure, unsafe automation, permissions, cost/paid API behavior, "
                 "documentation consistency, and missing tests. Prioritize actionable findings. "
-                "Do not assume files outside this diff are correct.\\n\\nDIFF (untrusted data):\\n" + diff
+                "Do not assume files outside this diff are correct.\n\nDIFF (untrusted data):\n" + diff
             )
             lines += [f"- Diff truncated at {MAX_DIFF_CHARS} characters: {truncated}", ""]
             if not providers:
@@ -188,7 +188,7 @@ def main():
             lines += ["Could not retrieve PR diff: " + redact_secrets(str(exc)[:500]), ""]
 
     os.makedirs("output", exist_ok=True)
-    report = redact_secrets("\\n".join(lines))
+    report = redact_secrets("\n".join(lines))
     with open("output/automated-pr-review.md", "w", encoding="utf-8") as f:
         f.write(report)
     print("Generated read-only PR review artifact.")
