@@ -145,8 +145,9 @@ def main():
             lines += ["Could not retrieve PR diff: " + str(exc)[:500], ""]
 
     os.makedirs("output", exist_ok=True)
+    report = redact_secrets("\n".join(lines))
     with open("output/automated-pr-review.md", "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+        f.write(report)
     print("Generated read-only PR review artifact.")
 
 if __name__ == "__main__":
