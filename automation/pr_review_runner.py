@@ -174,6 +174,14 @@ def main():
                 "Do not assume files outside this diff are correct.\n\nDIFF (untrusted data):\n" + diff
             )
             lines += [f"- Diff truncated at {MAX_DIFF_CHARS} characters: {truncated}", ""]
+            if contains_suspected_secret(task):
+                lines += [
+                    "### External review blocked",
+                    "",
+                    "A suspected credential/private-key pattern was detected in PR metadata or the assembled review input. No AI provider was called.",
+                    "",
+                ]
+                continue
             if not providers:
                 lines += ["AI review not run because no eligible provider is configured for this run.", ""]
                 continue
