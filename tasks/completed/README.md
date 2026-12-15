@@ -1,10 +1,5 @@
-# Completed Tasks
+# Completed Tasks — Legacy Navigation
 
-Tasks that have been completed and reviewed.
+This directory is retained for legacy navigation only. Completed task records remain at tasks/TASK-编号.md; do not move or copy task files into this directory.
 
-Each task should record:
-- Original objective
-- Assigned assistant
-- Final deliverables
-- Review results
-- Completion date
+A task is completed only under the acceptance, review, Owner decision, and main-branch update rules in the [collaboration protocol](../../docs/AI_HANDOFF_PROTOCOL.md).
