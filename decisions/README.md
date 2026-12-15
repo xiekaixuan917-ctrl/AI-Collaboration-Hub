@@ -1,19 +1,7 @@
 # Shared Decisions
 
-A record of important decisions made during ChatGPT and Claude collaboration.
+Record important decisions with date, background, options considered, ChatGPT and Claude opinions where available, Owner's final decision, and reasons.
 
-## Decision Record
-Each decision should include:
-- Decision title
-- Date
-- Discussion background
-- ChatGPT's opinion
-- Claude's opinion
-- Final decision
-- Reason for the decision
+Do not silently overwrite previous decisions. Corrections and changed decisions should be appended with dates and rationale.
 
-## Rules
-- Record important decisions.
-- Explain the reasons behind decisions.
-- Update records when decisions change.
-- Do not silently overwrite previous decisions.
+Owner authority, authorization records, and cross-AI handoff rules are defined in the [collaboration protocol](../docs/AI_HANDOFF_PROTOCOL.md).
