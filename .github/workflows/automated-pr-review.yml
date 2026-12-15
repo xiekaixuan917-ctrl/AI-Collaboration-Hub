@@ -8,9 +8,14 @@ on:
   workflow_dispatch:
     inputs:
       pr_number:
-        description: 'Optional PR number; leave blank to inspect open same-repository PRs'
+        description: 'PR number to inspect (recommended: one PR per paid review)'
         required: false
         type: string
+      enable_deepseek:
+        description: 'Explicitly authorize one paid DeepSeek review for this manual run'
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -43,7 +48,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           OPENROUTER_MODEL: openrouter/free
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          ALLOW_PAID_MODELS: ${{ vars.ALLOW_PAID_MODELS }}
+          ENABLE_DEEPSEEK: ${{ inputs.enable_deepseek }}
           DEEPSEEK_MODEL: deepseek-flash
         run: python automation/pr_review_runner.py
       - name: Upload review artifact
