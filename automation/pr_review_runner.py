@@ -47,6 +47,19 @@ def deepseek_is_authorized(event, opt_in, key):
     )
 
 
+def configured_providers(manual_opt_in, deepseek_key, openrouter_key):
+    # A manual DeepSeek opt-in is exclusive: never call OpenRouter in the same run.
+    if manual_opt_in:
+        if deepseek_key:
+            return [("DeepSeek (manual one-run opt-in)", "https://api.deepseek.com",
+                     deepseek_key, os.environ.get("DEEPSEEK_MODEL", "deepseek-flash"))]
+        return []
+    if openrouter_key:
+        return [("OpenRouter free route", "https://openrouter.ai/api/v1",
+                 openrouter_key, os.environ.get("OPENROUTER_MODEL", "openrouter/free"))]
+    return []
+
+
 def github_get(url, token, accept="application/vnd.github+json"):
     req = urllib.request.Request(url, headers={
         "Authorization": "Bearer " + token,
@@ -113,15 +126,7 @@ def main():
     if manual_opt_in and not selected_pr:
         sys.exit("Paid DeepSeek review requires a single explicit PR_NUMBER on workflow_dispatch")
 
-    # A DeepSeek opt-in means DeepSeek only; do not also trigger another provider.
-    providers = []
-    if manual_opt_in:
-        if deepseek_key:
-            providers.append(("DeepSeek (manual one-run opt-in)", "https://api.deepseek.com",
-                              deepseek_key, os.environ.get("DEEPSEEK_MODEL", "deepseek-flash")))
-    elif openrouter_key:
-        providers.append(("OpenRouter free route", "https://openrouter.ai/api/v1",
-                          openrouter_key, os.environ.get("OPENROUTER_MODEL", "openrouter/free")))
+    providers = configured_providers(manual_opt_in, deepseek_key, openrouter_key)
 
     if manual_opt_in and not deepseek_key:
         deepseek_status = "selected, but DEEPSEEK_API_KEY is missing; no paid request was made"
