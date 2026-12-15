@@ -1,10 +1,7 @@
-# In Progress Tasks
+# In-Progress Tasks — Legacy Navigation
 
-Tasks currently being handled by ChatGPT or Claude.
+This directory is retained for legacy navigation only. Active task records remain at tasks/TASK-编号.md; do not move task files between status folders.
 
-Each task should record:
-- Assigned assistant
-- Start date
-- Current progress
-- Issues or blockers
-- Expected deliverables
+The main branch task file is authoritative. Status changes are proposed through the task's feature branch and become authoritative only after Owner-approved merge.
+
+See [the collaboration protocol](../../docs/AI_HANDOFF_PROTOCOL.md) for the current workflow.
