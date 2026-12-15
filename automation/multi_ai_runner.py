@@ -24,7 +24,7 @@ def call_chat(name, base_url, key, model, task):
         choices = result.get('choices') or []
         if not choices: raise RuntimeError('Provider returned no choices')
         content = (choices[0].get('message') or {}).get('content', '')
-        if isinstance(content, list): content = '\\n'.join(str(x.get('text', x)) if isinstance(x, dict) else str(x) for x in content)
+        if isinstance(content, list): content = '\n'.join(str(x.get('text', x)) if isinstance(x, dict) else str(x) for x in content)
         return {'provider': name, 'model': model, 'content': str(content), 'usage': result.get('usage') or {}}
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode('utf-8', errors='replace')[:1000]
@@ -63,7 +63,7 @@ def main():
         lines += ['## ' + item['provider'] + ' (' + item['model'] + ')', '', item['content'], '', '### Usage metadata', '', '```json', json.dumps(item['usage'], ensure_ascii=False, indent=2), '```', '']
     if errors: lines += ['## Provider notes', ''] + ['- ' + e for e in errors] + ['']
     os.makedirs('output', exist_ok=True)
-    with open('output/multi-ai-result.md', 'w', encoding='utf-8') as f: f.write('\\n'.join(lines))
+    with open('output/multi-ai-result.md', 'w', encoding='utf-8') as f: f.write('\n'.join(lines))
     print('Completed: ' + str(len(results)) + ' provider(s); ' + str(len(errors)) + ' skipped/failed.')
 
 if __name__ == '__main__': main()
