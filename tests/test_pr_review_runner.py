@@ -11,7 +11,7 @@ from automation.pr_review_runner import (
 class ReviewRunnerTests(unittest.TestCase):
     def test_secret_pattern_blocks_external_transmission(self):
         self.assertTrue(contains_suspected_secret("api_key = abcdefghijklmnop123456"))
-        self.assertTrue(contains_suspected_secret("-----BEGIN PRIVATE KEY-----\\nsecret\\n-----END PRIVATE KEY-----"))
+        self.assertTrue(contains_suspected_secret("-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----"))
         self.assertFalse(contains_suspected_secret("ordinary documentation with no credentials"))
 
     def test_redaction_remains_best_effort(self):
