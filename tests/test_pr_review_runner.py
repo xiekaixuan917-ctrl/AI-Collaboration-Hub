@@ -1,6 +1,7 @@
 import unittest
 
 from automation.pr_review_runner import (
+    configured_providers,
     contains_suspected_secret,
     deepseek_is_authorized,
     filter_open_same_repo_prs,
