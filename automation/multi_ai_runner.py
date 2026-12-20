@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -7,6 +8,32 @@ from datetime import datetime, timezone
 
 MAX_TASK_CHARS = 12000
 MAX_OUTPUT_TOKENS = 1200
+
+SECRET_PATTERNS = [
+    re.compile(r"(?i)(api[_-]?key|access[_-]?key|account[_-]?key|client[_-]?secret|refresh[_-]?token|token|secret|password|private[_-]?key)[^\\S\\r\\n]*[\\x22\\x27]?[^\\S\\r\\n]*[:=][^\\S\\r\\n]*[^\\s,;]{12,}"),
+    re.compile(r"(?i)Bearer\\s+[A-Za-z0-9._~+/-]{12,}"),
+    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
+    re.compile(r"\\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\\b"),
+    re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}\\b"),
+    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
+    re.compile(r"\\bAIza[0-9A-Za-z_-]{35}\\b"),
+    re.compile(r"\\bxox[baprs]-[0-9A-Za-z-]{10,}\\b"),
+    re.compile(r"\\bglpat-[A-Za-z0-9_-]{20,}\\b"),
+    re.compile(r"\\bnpm_[A-Za-z0-9]{30,}\\b"),
+    re.compile(r"\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"),
+    re.compile(r"(?i)\\b(?:postgres(?:ql)?|mysql|mongodb(?:\\+srv)?):\\/\\/[^:\\s/@]+:[^@\\s]{4,}@[^ \\s]+"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]{0,4096}"),
+]
+
+
+def contains_suspected_secret(value):
+    return any(pattern.search(value) for pattern in SECRET_PATTERNS)
+
+
+def redact_secrets(value):
+    for pattern in SECRET_PATTERNS:
+        value = pattern.sub("[REDACTED_SECRET]", value)
+    return value
 
 
 def configured_providers(event, deepseek_opt_in, deepseek_key, openrouter_key):
@@ -38,7 +65,7 @@ def call_chat(name, base_url, key, model, task):
         headers={
             "Authorization": "Bearer " + key,
             "Content-Type": "application/json",
-            "User-Agent": "AI-Collaboration-Hub/0.2"
+            "User-Agent": "AI-Collaboration-Hub/0.3"
         },
         method="POST"
     )
@@ -50,21 +77,21 @@ def call_chat(name, base_url, key, model, task):
             raise RuntimeError("Provider returned no choices")
         content = (choices[0].get("message") or {}).get("content", "")
         if isinstance(content, list):
-            content = "\n".join(
+            content = "\\n".join(
                 str(item.get("text", item)) if isinstance(item, dict) else str(item)
                 for item in content
             )
         return {
             "provider": name,
             "model": model,
-            "content": str(content),
+            "content": redact_secrets(str(content)),
             "usage": result.get("usage") or {}
         }
     except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:500]
-        raise RuntimeError(name + " HTTP " + str(exc.code) + ": " + detail) from exc
+        # Do not include provider response bodies in artifacts or logs.
+        raise RuntimeError(name + " HTTP " + str(exc.code)) from exc
     except urllib.error.URLError as exc:
-        raise RuntimeError(name + " network error: " + str(exc.reason)) from exc
+        raise RuntimeError(name + " network error") from exc
 
 
 def main():
@@ -73,6 +100,8 @@ def main():
         sys.exit("TASK input is required")
     if len(task) > MAX_TASK_CHARS:
         sys.exit("Task exceeds " + str(MAX_TASK_CHARS) + " characters")
+    if contains_suspected_secret(task):
+        sys.exit("Task blocked: a suspected secret pattern was detected; no provider was called.")
 
     event = os.environ.get("GITHUB_EVENT_NAME", "")
     deepseek_opt_in = os.environ.get("ENABLE_DEEPSEEK", "")
@@ -98,7 +127,7 @@ def main():
         try:
             results.append(call_chat(name, base_url, key, model, task))
         except Exception as exc:
-            errors.append(str(exc)[:500])
+            errors.append(redact_secrets(str(exc))[:300])
 
     lines = [
         "# Multi-AI run result",
@@ -108,11 +137,8 @@ def main():
         "- Provider policy: " + provider_note,
         "- Successful providers: " + str(len(results)),
         "- Failed providers: " + str(len(errors)),
+        "- Task content omitted from artifact by design.",
         "- No repository files were committed.",
-        "",
-        "## Task",
-        "",
-        task,
         ""
     ]
     for item in results:
@@ -131,7 +157,7 @@ def main():
 
     os.makedirs("output", exist_ok=True)
     with open("output/multi-ai-result.md", "w", encoding="utf-8") as output:
-        output.write("\n".join(lines))
+        output.write("\\n".join(lines))
     print("Completed: " + str(len(results)) + " successful provider(s); " + str(len(errors)) + " provider error(s).")
 
 
