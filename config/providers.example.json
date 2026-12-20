@@ -1,10 +1,10 @@
 {
   "policy": {
     "free_first": true,
-    "allow_paid_models": false,
+    "paid_authorization": "explicit_per_run_manual_opt_in",
     "require_human_approval_for_publish": true,
-    "max_retries": 2,
-    "request_timeout_seconds": 60
+    "max_retries": 0,
+    "request_timeout_seconds": 75
   },
   "providers": {
     "google_gemini": {
@@ -17,9 +17,7 @@
       "enabled": false,
       "base_url": "https://openrouter.ai/api/v1",
       "api_key_env": "OPENROUTER_API_KEY",
-      "allowed_model_suffixes": [
-        ":free"
-      ],
+      "allowed_model_suffixes": [":free"],
       "notes": "Allow only free model IDs; free roster and rate limits can change."
     },
     "deepseek": {
@@ -27,7 +25,7 @@
       "base_url": "https://api.deepseek.com",
       "api_key_env": "DEEPSEEK_API_KEY",
       "paid_by_default": true,
-      "notes": "Do not enable unless a verified free grant exists or paid use is explicitly approved."
+      "notes": "Requires explicit one-run manual authorization; never enabled by a persistent repository variable."
     },
     "qwen": {
       "enabled": false,
