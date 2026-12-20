@@ -158,7 +158,7 @@
 - Owner 默认每月核对授权主体、仓库范围、权限、到期日和最后检查日期；任务结束或不再需要时撤销不必要授权。
 - Owner 私下保管授权登记表，至少含授权主体/应用、用途、仓库范围、权限清单、创建日期、到期日、最后检查日期、撤销日期/原因。仓库只可记录不含秘密的状态摘要。
 - 不授予无关 Administration、删除仓库、管理 Actions Secrets/Environments、修改 Actions 工作流等高风险权限。若工具权限无法细分，Owner 评估并记录实际权限和替代方案。
-- Actions 秘密只存于 GitHub Secrets/Environment Secrets；本地凭据存于本地环境变量或系统凭据管理器，不得写入仓库、命令历史或日志。
+- Provider credentials must be stored only as GitHub Environment secrets in a dedicated protected Environment with required reviewers and deployment branches restricted to `main`; do not store provider credentials as ordinary repository-level Actions secrets. The Owner must verify these controls before adding credentials or enabling provider workflows. Local credentials belong in local environment variables or a system credential manager, never in the repository, shell history, or logs.
 - 怀疑泄露时立即通知 Owner，由 Owner 撤销/轮换并检查日志。连接成功不代表 AI 可以读取或披露凭据。
 
 ## 10. 任务超时与完成定义
