@@ -1,9 +1,13 @@
+import os
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from automation.multi_ai_runner import (
     configured_providers,
     contains_suspected_secret,
     redact_secrets,
+    main,
 )
 
 
@@ -52,6 +56,22 @@ class MultiAIRunnerTests(unittest.TestCase):
 
     def test_ordinary_text_is_not_blocked(self):
         self.assertFalse(contains_suspected_secret("Please review the task and explain risks."))
+
+
+    def test_missing_environment_readiness_fails_before_provider_use(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(SystemExit):
+                main()
+
+    def test_workflow_separates_provider_environments_and_keys(self):
+        workflow = (Path(__file__).parents[1] / ".github/workflows/multi-ai-run.yml").read_text()
+        self.assertIn("environment: openrouter-review", workflow)
+        self.assertIn("environment: deepseek-paid-review", workflow)
+        openrouter_job, deepseek_job = workflow.split("  deepseek-run:", 1)
+        self.assertIn("OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}", openrouter_job)
+        self.assertNotIn("DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}", openrouter_job)
+        self.assertIn("DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}", deepseek_job)
+        self.assertNotIn("OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}", deepseek_job)
 
 
 if __name__ == "__main__":
