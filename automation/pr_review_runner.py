@@ -12,8 +12,8 @@ MAX_OUTPUT_TOKENS = 1200
 SECRET_PATTERNS = [
     # Assignment-style credentials, including JSON/YAML and common environment names.
     re.compile(r"(?i)(api[_-]?key|access[_-]?key|account[_-]?key|client[_-]?secret|refresh[_-]?token|token|secret|password|private[_-]?key)[^\S\r\n]*[\x22\x27]?[^\S\r\n]*[:=][^\S\r\n]*[^\s,;]{12,}"),
-    re.compile(r"(?i)\\b(?:passwd|password|secret[_-]?key|api[_-]?key|access[_-]?key)\\s*[:=]\\s*['\\x22]?[^\\s,;\\x27\\x22]{6,}"),
-    re.compile(r"(?i)\\bBasic\\s+[A-Za-z0-9+/]{8,}={0,2}\\b"),
+    re.compile(r"(?i)\b(?:passwd|password|secret[_-]?key|api[_-]?key|access[_-]?key)\s*[:=]\s*['\x22]?[^\s,;\x27\x22]{6,}"),
+    re.compile(r"(?i)\bBasic\s+[A-Za-z0-9+/]{8,}={0,2}\b"),
     re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/-]{12,}"),
     # Common provider-specific token formats.
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
@@ -132,9 +132,13 @@ def main():
 
     deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
     deepseek_input = os.environ.get("ENABLE_DEEPSEEK", "")
+    deepseek_selected = (
+        event == "workflow_dispatch"
+        and deepseek_input.strip().lower() in ("true", "1", "yes", "on")
+    )
     manual_opt_in = deepseek_is_authorized(event, deepseek_input, deepseek_key)
     selected_pr = os.environ.get("PR_NUMBER", "").strip()
-    if deepseek_input.strip().lower() in ("true", "1", "yes", "on"):
+    if deepseek_selected:
         if not selected_pr or not selected_pr.isascii() or not selected_pr.isdecimal():
             sys.exit("Paid DeepSeek review requires one explicit ASCII-numeric PR_NUMBER")
 
@@ -142,9 +146,12 @@ def main():
     own = filter_open_same_repo_prs(prs, repo)
     openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
 
-    providers = configured_providers(manual_opt_in, deepseek_key, openrouter_key)
+    # A selected paid path never falls back to OpenRouter, even when the key is missing.
+    providers = [] if deepseek_selected and not manual_opt_in else configured_providers(
+        manual_opt_in, deepseek_key, openrouter_key
+    )
 
-    if manual_opt_in and not deepseek_key:
+    if deepseek_selected and not deepseek_key:
         deepseek_status = "selected, but DEEPSEEK_API_KEY is missing; no paid request was made"
     elif manual_opt_in:
         deepseek_status = "explicitly authorized for this manual run and selected PR only"
