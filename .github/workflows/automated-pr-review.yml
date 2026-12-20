@@ -1,0 +1,114 @@
+name: Automated PR review (manual, read-only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'PR number to inspect (one PR per run)'
+        required: true
+        type: string
+      enable_deepseek:
+        description: 'Authorize one paid DeepSeek review for this single PR and run'
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: automated-pr-review-${{ github.ref }}-${{ inputs.enable_deepseek }}
+  cancel-in-progress: false
+
+jobs:
+  offline-tests:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the exact trusted dispatch commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Run offline safety tests
+        run: |
+          python -m py_compile automation/pr_review_runner.py tests/test_pr_review_runner.py
+          python -m unittest discover -s tests -v
+
+  openrouter-review:
+    needs: offline-tests
+    if: github.ref == 'refs/heads/main' && inputs.enable_deepseek == false
+    environment: openrouter-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the exact trusted dispatch commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Run read-only OpenRouter review
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          AI_ENV_READY: ${{ vars.AI_ENV_READY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          OPENROUTER_MODEL: openrouter/free
+          ENABLE_DEEPSEEK: 'false'
+        run: python automation/pr_review_runner.py
+      - name: Upload review artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: openrouter-pr-review
+          path: output/automated-pr-review.md
+          if-no-files-found: ignore
+          retention-days: 7
+
+  deepseek-review:
+    needs: offline-tests
+    if: github.ref == 'refs/heads/main' && inputs.enable_deepseek == true
+    environment: deepseek-paid-review
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check out the exact trusted dispatch commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Run one explicitly authorized DeepSeek review
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          AI_ENV_READY: ${{ vars.AI_ENV_READY }}
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: deepseek-flash
+          ENABLE_DEEPSEEK: 'true'
+        run: python automation/pr_review_runner.py
+      - name: Upload review artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: deepseek-pr-review
+          path: output/automated-pr-review.md
+          if-no-files-found: ignore
+          retention-days: 7
