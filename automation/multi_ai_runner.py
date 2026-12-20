@@ -96,6 +96,10 @@ def call_chat(name, base_url, key, model, task):
 
 
 def main():
+    if os.environ.get("AI_ENV_READY", "").strip() != "verified":
+        sys.exit("Provider environment is not verified; no external request was made")
+    if os.environ.get("GITHUB_EVENT_NAME", "") != "workflow_dispatch":
+        sys.exit("Multi-AI provider calls are manual-only")
     task = os.environ.get("TASK", "").strip()
     if not task:
         sys.exit("TASK input is required")
