@@ -1,6 +1,8 @@
 name: Multi-AI offline tests (read-only)
 
 on:
+  push:
+    branches: [feat/multi-ai-free-first]
   pull_request:
     types: [opened, synchronize, reopened]
 
