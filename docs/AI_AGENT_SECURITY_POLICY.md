@@ -48,6 +48,7 @@ Keep trusted operating instructions separate from user-controlled or repository-
 - Never commit, print, copy into reports, or expose API keys, access tokens, passwords, private keys, session cookies, or other secrets.
 - Do not send repository content to an external model unless the content is appropriate for that provider and the provider use is authorized.
 - Secret-pattern matching and output redaction are best-effort safeguards only. They are not a complete secret scanner or data-loss-prevention system.
+- Do not treat a PR workflow as secret-free merely because its current YAML does not reference secrets: same-repository PRs can modify workflow YAML, and repository-level Actions secrets may be available to those workflows. Keep provider credentials in a protected Environment with required reviewers or a separate secret broker/repository; verify the protection before enabling untrusted PR workflows.
 - If sensitive information is suspected, stop external transmission for the affected content. Do not rely on redaction to make a public artifact safe.
 - Paid model calls require explicit, per-run authorization that identifies the provider and intended scope. A previous approval does not authorize future calls.
 - Do not silently fall back from an explicitly selected provider to another provider if that changes cost, data handling, or authorization scope.
