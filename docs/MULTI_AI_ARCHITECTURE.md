@@ -38,7 +38,7 @@ The router should choose each role using demonstrated task-relevant capability, 
 
 ## Two operating modes
 ### Manual mode
-- Create a task under tasks/pending/.
+- Use the canonical `tasks/TASK-编号.md` record on `main` once the proposed PR #1 protocol is accepted; Owner creates and assigns formal tasks. The current `tasks/TASK-002.md` is only a feature-branch proposal awaiting Owner acceptance.
 - Human supplies the task brief and relevant repository context to selected AI apps.
 - Each AI returns a self-contained result.
 - A different AI reviews the result; the human owner approves the final decision.
