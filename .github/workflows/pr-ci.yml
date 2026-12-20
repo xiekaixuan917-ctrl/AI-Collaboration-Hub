@@ -1,4 +1,4 @@
-name: PR offline tests (no secrets)
+name: PR offline tests (read-only)
 
 on:
   pull_request:
