@@ -10,6 +10,10 @@ GitHub Actions runs the orchestrator on GitHub-hosted infrastructure. No compute
 5. Never put API keys in repository Variables; use Secrets for credentials.
 6. Do not create or enable the old `ALLOW_PAID_MODELS` variable. It is no longer used by the runner.
 
+## Secret-boundary limitation
+
+The PR test workflow currently does not map provider credentials. However, a same-repository pull request can modify workflow YAML, and repository-level Actions secrets may be available to same-repository PR workflows. Do not treat the current absence of secret references as a complete boundary. Before granting write access to additional agents or collaborators, move provider credentials to a protected GitHub Environment with required reviewers or use a separate secret broker/repository. The actual secret and environment configuration has not been independently verified.
+
 ## Run from iPhone
 1. Open the repository's Actions tab.
 2. Select **Multi-AI manual run**.
