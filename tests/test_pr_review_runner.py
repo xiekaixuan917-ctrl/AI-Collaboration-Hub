@@ -17,6 +17,7 @@ class ReviewRunnerTests(unittest.TestCase):
 
     def test_common_provider_tokens_and_connection_strings_are_blocked(self):
         samples = [
+            "github_pat_" + "a" * 30,
             "AIza" + "A" * 35,
             "xoxb-" + "1234567890-abcdef",
             "glpat-" + "a" * 24,
