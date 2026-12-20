@@ -14,6 +14,7 @@
 6. Never commit credentials; use environment variables or a secret manager.
 7. Automated mode must stage results and require human approval before merge/publication.
 8. Manual mode must work without API keys.
+9. Assign coordinator, executor, primary reviewer, adversarial reviewer, and synthesizer roles dynamically per task; no provider has a permanent role.
 
 ## Acceptance criteria
 - A documented manual handoff flow works without API credentials.
@@ -23,6 +24,7 @@
 - Secrets are absent from tracked files and logs.
 - A model failure produces a clear error, never an unannounced paid fallback.
 - Human approval is required for repository writes beyond a dedicated feature branch.
+- Role selection records the reason for each AI assignment and flags when reviewer independence cannot be established.
 
 ## Blockers / owner actions
 - Human owner must create provider API keys directly in provider consoles and store them in the secret manager.
