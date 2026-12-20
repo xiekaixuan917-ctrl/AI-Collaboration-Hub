@@ -72,6 +72,17 @@ def configured_providers(manual_opt_in, deepseek_key, openrouter_key):
     return []
 
 
+def selected_providers(event, opt_in, deepseek_key, openrouter_key):
+    selected = (
+        event == "workflow_dispatch"
+        and str(opt_in).strip().lower() in ("true", "1", "yes", "on")
+    )
+    authorized = deepseek_is_authorized(event, opt_in, deepseek_key)
+    if selected and not authorized:
+        return []
+    return configured_providers(authorized, deepseek_key, openrouter_key)
+
+
 def github_get(url, token, accept="application/vnd.github+json"):
     req = urllib.request.Request(url, headers={
         "Authorization": "Bearer " + token,
@@ -147,9 +158,7 @@ def main():
     openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
 
     # A selected paid path never falls back to OpenRouter, even when the key is missing.
-    providers = [] if deepseek_selected and not manual_opt_in else configured_providers(
-        manual_opt_in, deepseek_key, openrouter_key
-    )
+    providers = selected_providers(event, deepseek_input, deepseek_key, openrouter_key)
 
     if deepseek_selected and not deepseek_key:
         deepseek_status = "selected, but DEEPSEEK_API_KEY is missing; no paid request was made"
