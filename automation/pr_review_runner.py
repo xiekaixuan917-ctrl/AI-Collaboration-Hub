@@ -84,8 +84,8 @@ def github_get(url, token, accept="application/vnd.github+json"):
 def get_prs(repo, token):
     selected = os.environ.get("PR_NUMBER", "").strip()
     if selected:
-        if not selected.isdigit():
-            sys.exit("PR_NUMBER must be a numeric pull request number")
+        if not selected.isascii() or not selected.isdecimal():
+            sys.exit("PR_NUMBER must contain ASCII digits only")
         return [json.loads(github_get(f"https://api.github.com/repos/{repo}/pulls/{selected}", token))]
     return json.loads(github_get(f"https://api.github.com/repos/{repo}/pulls?state=open&per_page=100", token))
 
@@ -123,18 +123,20 @@ def main():
     if not repo or not token:
         sys.exit("Missing GitHub repository context or token")
 
+    if event != "workflow_dispatch":
+        sys.exit("External AI review is manual-only; scheduled provider calls are disabled")
+
+    deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+    deepseek_input = os.environ.get("ENABLE_DEEPSEEK", "")
+    manual_opt_in = deepseek_is_authorized(event, deepseek_input, deepseek_key)
+    selected_pr = os.environ.get("PR_NUMBER", "").strip()
+    if deepseek_input.strip().lower() in ("true", "1", "yes", "on"):
+        if not selected_pr or not selected_pr.isascii() or not selected_pr.isdecimal():
+            sys.exit("Paid DeepSeek review requires one explicit ASCII-numeric PR_NUMBER")
+
     prs = get_prs(repo, token)
     own = filter_open_same_repo_prs(prs, repo)
-
-    manual_opt_in = (
-        event == "workflow_dispatch"
-        and os.environ.get("ENABLE_DEEPSEEK", "").strip().lower() in ("true", "1", "yes", "on")
-    )
-    deepseek_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
     openrouter_key = os.environ.get("OPENROUTER_API_KEY", "").strip()
-    selected_pr = os.environ.get("PR_NUMBER", "").strip()
-    if manual_opt_in and not selected_pr:
-        sys.exit("Paid DeepSeek review requires a single explicit PR_NUMBER on workflow_dispatch")
 
     providers = configured_providers(manual_opt_in, deepseek_key, openrouter_key)
 
@@ -171,7 +173,8 @@ def main():
         try:
             diff = github_get(diff_url, token, "application/vnd.github.v3.diff").decode("utf-8", errors="replace")
             truncated = len(diff) > MAX_DIFF_CHARS
-            diff = diff[:MAX_DIFF_CHARS]
+            # Scan the complete diff before truncation so credentials beyond the
+            # model-input boundary cannot evade the transmission guard.
             if contains_suspected_secret(diff):
                 lines += [
                     "### External review blocked",
@@ -180,6 +183,7 @@ def main():
                     "",
                 ]
                 continue
+            diff = diff[:MAX_DIFF_CHARS]
             task = (
                 f"Review this pull request. Title: {title}\nURL: {url}\n"
                 f"Base: {(pr.get('base') or {}).get('ref')}\nHead: {(pr.get('head') or {}).get('ref')}\n"
