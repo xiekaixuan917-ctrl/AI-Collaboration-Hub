@@ -2,7 +2,7 @@
 
 **Status:** Proposed  
 **Applies to:** ChatGPT, Claude, DeepSeek, GitHub Actions, and other agents or automation connected to this repository  
-**Last reviewed:** 2026-12-18
+**Last reviewed:** 2026-12-20
 
 ## 1. Purpose
 
