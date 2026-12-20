@@ -25,6 +25,8 @@
  
 ## History
 
+- **2026-12-21 | ChatGPT | 协议修正**：将协议升级至 v1.2.1，规定审查报告必须由审查者身份通过绑定 commit 的 GitHub Review 或独立审查分支/PR提交，禁止写入被审 PR head；明确 Owner 转录的 AI 报告不等于该 AI 的 GitHub Review。
+
 - **2026-12-16 | Owner → ChatGPT | 授权修订**：Owner 指示继续处理 Claude 第二轮审查意见。授权范围为 PR #1 的功能分支修订；不包含合并 PR、修改 main、变更仓库设置或凭据。
 - **2026-12-16 | ChatGPT | 基线核验**：确认任务基线 main SHA 为 9be15a101a962da9eda0cd6bd9970e1fba5a31d3；审查报告针对旧 head 66286aa9bfb9a647f74d558b7825d5f3d00ce8df。
 - **2026-12-16 | ChatGPT | 修订交付**：按 Claude 第二轮发现修订协议至 v1.2.0，并更新 README 导航和历史说明。最终 head SHA 待提交后补录；本任务仍待 Claude 第三轮审查和 Owner 决定。
