@@ -178,7 +178,7 @@ def main():
     if not own:
         lines += ["No open pull requests from branches in this repository were selected.", ""]
     if not providers:
-        if manual_opt_in and not deepseek_key:
+        if deepseek_selected and not deepseek_key:
             provider_message = "DeepSeek was selected, but its repository secret is missing. No paid API request was made."
         else:
             provider_message = "No AI provider was called. Configure OPENROUTER_API_KEY for the free route, or explicitly select DeepSeek for one manual PR run."
