@@ -16,6 +16,18 @@ Decision: free-first, with both manual handoff and automated orchestration.
 4. Orchestrator: task decomposition, parallel drafts, independent critique, synthesis, and human approval.
 5. Audit layer: records provider/model IDs, timestamps, token usage and estimated cost; never records secrets or full private prompts by default.
 
+## Dynamic role assignment
+
+Roles are assigned per task, not permanently to a specific AI:
+- **Coordinator**: decomposes the task, selects participants, tracks constraints, and prepares the handoff.
+- **Executor**: produces the implementation or research result.
+- **Primary reviewer**: independently checks correctness, evidence, and acceptance criteria.
+- **Adversarial reviewer**: searches for blind spots, counterexamples, threat paths, and unsupported assumptions.
+- **Synthesizer**: reconciles disagreements and produces a traceable final proposal.
+- **Owner / qualified human approver**: retains final authority for high-risk decisions and GitHub merge approval.
+
+The router should choose each role using demonstrated task-relevant capability, evidence quality, availability, context limits, data-handling rules, quota, and cost. Any eligible AI may change roles between tasks. The executor must not be the sole reviewer of its own work; when provider/model independence cannot be established, record that limitation. If a preferred AI is unavailable, select another eligible provider or mark the role blocked—never silently switch to a paid provider.
+
 ## Initial provider strategy
 - Gemini API: candidate after verifying current model availability and regional free-tier eligibility.
 - OpenRouter: optional gateway for a currently available free route; free model availability and rate limits can change.
