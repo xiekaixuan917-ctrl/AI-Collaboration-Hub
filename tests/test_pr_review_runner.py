@@ -11,6 +11,7 @@ from automation.pr_review_runner import (
     get_prs,
     main,
     redact_secrets,
+    selected_providers,
 )
 
 
@@ -59,6 +60,12 @@ class ReviewRunnerTests(unittest.TestCase):
         providers = configured_providers(True, "deepseek-key", "openrouter-key")
         self.assertEqual(len(providers), 1)
         self.assertEqual(providers[0][0], "DeepSeek (manual one-run opt-in)")
+
+    def test_selected_deepseek_without_key_never_falls_back_to_openrouter(self):
+        self.assertEqual(
+            selected_providers("workflow_dispatch", "true", "", "openrouter-key"),
+            [],
+        )
 
     def test_missing_deepseek_key_does_not_fall_back_to_openrouter(self):
         self.assertEqual(configured_providers(True, "", "openrouter-key"), [])
