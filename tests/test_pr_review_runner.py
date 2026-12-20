@@ -1,10 +1,15 @@
+import os
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
 from automation.pr_review_runner import (
     configured_providers,
     contains_suspected_secret,
     deepseek_is_authorized,
     filter_open_same_repo_prs,
+    get_prs,
+    main,
     redact_secrets,
 )
 
@@ -58,6 +63,44 @@ class ReviewRunnerTests(unittest.TestCase):
     def test_missing_deepseek_key_does_not_fall_back_to_openrouter(self):
         self.assertEqual(configured_providers(True, "", "openrouter-key"), [])
         self.assertEqual(configured_providers(False, "", "openrouter-key")[0][0], "OpenRouter free route")
+
+
+    def test_non_ascii_pr_number_is_rejected_before_github_request(self):
+        with patch.dict(os.environ, {"PR_NUMBER": "²"}, clear=True):
+            with patch("automation.pr_review_runner.github_get") as github_get:
+                with self.assertRaises(SystemExit):
+                    get_prs("owner/repo", "token")
+                github_get.assert_not_called()
+
+    def test_schedule_event_is_rejected_before_external_request(self):
+        env = {
+            "GITHUB_REPOSITORY": "owner/repo",
+            "GITHUB_TOKEN": "test-token",
+            "GITHUB_EVENT_NAME": "schedule",
+            "AI_ENV_READY": "verified",
+        }
+        with patch.dict(os.environ, env, clear=True):
+            with patch("automation.pr_review_runner.github_get") as github_get:
+                with self.assertRaises(SystemExit):
+                    main()
+                github_get.assert_not_called()
+
+    def test_workflow_has_separate_manual_provider_environments(self):
+        workflow = (Path(__file__).parents[1] / ".github/workflows/automated-pr-review.yml").read_text()
+        self.assertNotIn("schedule:", workflow)
+        self.assertIn("environment: openrouter-review", workflow)
+        self.assertIn("environment: deepseek-paid-review", workflow)
+        self.assertIn("ref: ${{ github.sha }}", workflow)
+        openrouter_job, deepseek_job = workflow.split("  deepseek-review:", 1)
+        self.assertIn("OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}", openrouter_job)
+        self.assertNotIn("DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}", openrouter_job)
+        self.assertIn("DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}", deepseek_job)
+        self.assertNotIn("OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}", deepseek_job)
+
+    def test_complete_diff_is_scanned_before_truncation(self):
+        source = Path(__file__).parents[1] / "automation/pr_review_runner.py"
+        code = source.read_text()
+        self.assertLess(code.index("if contains_suspected_secret(diff):"), code.index("diff = diff[:MAX_DIFF_CHARS]"))
 
 
 if __name__ == "__main__":
