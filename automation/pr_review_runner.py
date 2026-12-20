@@ -122,6 +122,8 @@ def main():
     event = os.environ.get("GITHUB_EVENT_NAME", "")
     if not repo or not token:
         sys.exit("Missing GitHub repository context or token")
+    if os.environ.get("AI_ENV_READY", "").strip() != "verified":
+        sys.exit("Provider environment is not verified; no external request was made")
 
     if event != "workflow_dispatch":
         sys.exit("External AI review is manual-only; scheduled provider calls are disabled")
