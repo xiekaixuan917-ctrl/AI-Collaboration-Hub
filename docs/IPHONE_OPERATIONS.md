@@ -6,14 +6,21 @@ GitHub Actions runs the orchestrator on GitHub-hosted infrastructure. No compute
 
 Do not add provider credentials as ordinary repository-level Actions secrets.
 
-1. Open the repository on GitHub and go to Settings -> Environments.
-2. Create an environment named `ai-provider-secrets`.
-3. Configure required reviewers (at least one trusted human other than the workflow initiator where possible) and enable prevention of self-review if the setting is available.
-4. Restrict deployment branches to the protected `main` branch.
-5. Add `DEEPSEEK_API_KEY` and optionally `OPENROUTER_API_KEY` as **Environment secrets** inside `ai-provider-secrets`, not as repository secrets.
-6. Do not create or enable the old `ALLOW_PAID_MODELS` variable; it is no longer used by the runner.
+Create two separate GitHub Environments under Settings -> Environments:
 
-The workflow references this Environment and is restricted to dispatches from `main`. If the Environment is not configured, the provider workflow must remain unusable until the Owner verifies its protection. The current Environment settings and secret placement have not been independently verified.
+1. `openrouter-review` for `OPENROUTER_API_KEY`.
+2. `deepseek-paid-review` for `DEEPSEEK_API_KEY`.
+
+For each Environment:
+- Configure required reviewers and restrict deployment branches to `main`.
+- Verify the Environment exists and its protection rules are enabled.
+- Store only the corresponding provider key as an Environment secret.
+- Keep repository-level provider secrets absent.
+- Set the Environment variable `AI_ENV_READY=verified` only after verifying the settings above.
+
+Do not create a repository-level `AI_ENV_READY` variable. Repository-level variables can be inherited by workflows and could satisfy the runtime guard if an Environment is missing or misconfigured. GitHub automatically creates a missing Environment without protection rules; the readiness variable is a fail-closed tripwire, not proof of protection.
+
+If an independent required reviewer is unavailable, do not configure the DeepSeek key or run the paid path. A checkbox alone is not a human approval. The current collaborator and Environment settings have not been independently verified.
 
 ## Run from iPhone
 
@@ -21,27 +28,29 @@ The workflow references this Environment and is restricted to dispatches from `m
 2. Select **Multi-AI manual run**.
 3. Confirm the selected branch is `main`.
 4. Tap **Run workflow** and enter a task containing no credentials or private information.
-5. Leave **enable_deepseek** unchecked for the free-first route.
+5. Leave **enable_deepseek** unchecked for the OpenRouter route.
 6. Only select **enable_deepseek** when you explicitly authorize one paid DeepSeek request for that run.
-7. If GitHub requests Environment approval, the authorized reviewer must inspect and approve the deployment.
-8. Start/wait for the run and inspect its Artifacts section for `multi-ai-result`.
+7. If GitHub requests Environment approval, an eligible independent reviewer must inspect and approve the deployment.
+8. Inspect the corresponding seven-day artifact after the run.
 
 ## Safety limits
 
 - Manual trigger only; no schedule or automatic provider invocation.
-- The secret-bearing job runs only when `github.ref` is `refs/heads/main` and uses the protected `ai-provider-secrets` Environment.
-- DeepSeek requires the one-run checkbox and its Environment secret.
-- If DeepSeek is selected but its secret is missing, no paid request is made and there is no OpenRouter fallback in that run.
-- When DeepSeek is not selected, only the OpenRouter free route is eligible.
-- At most one request per eligible provider per run.
-- Maximum 1,200 output tokens per provider; maximum task input 12,000 characters.
+- Offline tests must pass before a provider job can start.
+- OpenRouter and DeepSeek run in separate jobs with separate Environments and separate credentials.
+- Each provider job runs only from trusted `main` and checks out the exact dispatch commit.
+- DeepSeek requires the one-run checkbox and its own Environment secret.
+- If DeepSeek is selected but its secret is missing, no paid request is made and there is no OpenRouter fallback.
+- When DeepSeek is not selected, only the OpenRouter route is eligible.
+- At most one provider request per run.
+- Maximum 1,200 output tokens; maximum task input 12,000 characters.
 - Five-minute job timeout.
 - Read-only repository permissions; cannot commit or merge.
 - DeepSeek API calls consume prepaid balance. Monitor usage in the DeepSeek console.
 - OpenRouter free model availability and rate limits can change.
-- The repository is public. Workflow inputs and uploaded artifacts must contain no secrets, credentials, or private/personal data.
-- PR workflows can be modified by PR authors. Keep provider credentials in the protected Environment and do not approve untrusted Environment deployments.
+- The repository is public. Workflow-dispatch inputs and uploaded artifacts may be visible to repository users or appear in run metadata. Never put secrets, credentials, personal data, or private information in the task input.
+- PR workflows can be modified by PR authors. They must never receive provider credentials.
 
 ## Disable a provider
 
-Remove or rename its Environment secret in Settings -> Environments -> `ai-provider-secrets`. To disable DeepSeek, remove `DEEPSEEK_API_KEY`; the per-run checkbox alone cannot create access to the provider.
+Remove or rename its Environment secret in Settings -> Environments -> the corresponding Environment. To disable DeepSeek, remove `DEEPSEEK_API_KEY`; the per-run checkbox alone cannot create access to the provider.
