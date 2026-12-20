@@ -20,8 +20,8 @@
 - **created_at**：2026-12-16
 - **updated_at**：2026-12-20
 - **baseline_sha**：9be15a101a962da9eda0cd6bd9970e1fba5a31d3
-- **protocol_file_sha**：87599ea166a2f369853bad84cde029c37df419d0
-- **blockers**：第三轮独立审查尚未完成；main 分支保护规则详情、连接器令牌实际权限和邮箱隐私设置无法由当前连接器独立验证，须由 Owner 在合并前检查。
+- **protocol_file_sha**：24cdcfaf61cafee4e622e34caa1feafd92128851
+- **blockers**：第三轮独立审查尚未完成；main 分支保护规则详情、连接器令牌实际权限和邮箱隐私设置无法由当前连接器独立验证，须由 Owner 在合并前检查。审查报告不得写入被审 PR head 分支，以免使其自身审查 SHA 失效。
  
 ## History
 
