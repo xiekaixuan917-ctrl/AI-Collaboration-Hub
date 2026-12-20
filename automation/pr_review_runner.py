@@ -11,7 +11,7 @@ MAX_OUTPUT_TOKENS = 1200
 
 SECRET_PATTERNS = [
     # Assignment-style credentials, including JSON/YAML and common environment names.
-    re.compile(r"(?i)(api[_-]?key|access[_-]?key|account[_-]?key|client[_-]?secret|refresh[_-]?token|token|secret|password|private[_-]?key)[^\S\r\n]*[:=][^\S\r\n]*[^\s,;]{12,}"),
+    re.compile(r"(?i)(api[_-]?key|access[_-]?key|account[_-]?key|client[_-]?secret|refresh[_-]?token|token|secret|password|private[_-]?key)[^\S\r\n]*["\']?[^\S\r\n]*[:=][^\S\r\n]*[^\s,;]{12,}"),
     re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/-]{12,}"),
     # Common provider-specific token formats.
     re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
