@@ -2,7 +2,7 @@
 
 This automation has two deliberately separated workflows.
 
-## 1. PR offline tests (no secrets)
+## 1. PR offline tests (read-only)
 - Runs on pull-request opened, synchronized, and reopened events.
 - Checks out the PR code and runs syntax checks plus offline unit tests.
 - Has read-only repository permissions and does not map any repository secrets or call external AI providers.
@@ -38,7 +38,7 @@ Before granting write access to additional agents or collaborators, move provide
 
 ## iPhone operation
 After the PR is merged, open the repository's Actions tab:
-- Use **PR offline tests (no secrets)** to inspect pull-request test results.
+- Use **PR offline tests (read-only)** to inspect pull-request test results.
 - Use **Automated PR review (read-only)** for scheduled/manual AI review and its artifact.
 
 For a paid one-PR DeepSeek review:
