@@ -30,6 +30,12 @@ This automation has two deliberately separated workflows.
 - Third-party Actions are pinned to full commit SHAs.
 - The PR test workflow contains no provider credentials. The AI review workflow runs only on schedule or manual dispatch using trusted default-branch code.
 
+## Important secret-boundary limitation
+
+The current PR test workflow does not map provider credentials. However, a same-repository pull request can modify its own workflow YAML, and GitHub may make repository-level Actions secrets available to same-repository PR workflows. Therefore, the absence of secret references in the current file is not a complete security boundary.
+
+Before granting write access to additional agents or collaborators, move provider credentials out of ordinary repository-level secrets into a protected GitHub Environment with required reviewers, or use a separate secret broker/repository. Verify the actual environment protection before treating this risk as closed. The current repository's collaborator and secret configuration has not been independently verified here.
+
 ## iPhone operation
 After the PR is merged, open the repository's Actions tab:
 - Use **PR offline tests (no secrets)** to inspect pull-request test results.
