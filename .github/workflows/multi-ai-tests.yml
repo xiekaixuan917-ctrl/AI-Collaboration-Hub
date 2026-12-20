@@ -1,4 +1,4 @@
-name: Multi-AI offline tests (no secrets)
+name: Multi-AI offline tests (read-only)
 
 on:
   pull_request:
