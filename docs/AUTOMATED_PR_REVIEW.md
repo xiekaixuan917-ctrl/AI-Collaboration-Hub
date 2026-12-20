@@ -1,50 +1,70 @@
 # Automated PR Review
 
-This automation has two deliberately separated workflows.
+This feature contains two separate workflows with different trust levels.
 
 ## 1. PR offline tests (read-only)
-- Runs on pull-request opened, synchronized, and reopened events.
-- Checks out the PR code and runs syntax checks plus offline unit tests.
-- Has read-only repository permissions and does not map any repository secrets or call external AI providers.
-- Treats PR code as untrusted; this job must remain free of provider credentials and other secrets.
 
-## 2. Automated PR review (read-only)
-- Runs every six hours and can be started manually from the trusted default branch.
-- Checks out only trusted `main`; it never executes PR code.
-- Reads open same-repository PR diffs as untrusted text and reviews at most five PRs per run.
-- Uses the OpenRouter free route when `OPENROUTER_API_KEY` is configured.
-- DeepSeek is disabled unless a manual workflow dispatch explicitly selects the `enable_deepseek` checkbox and supplies one numeric PR number.
-- A selected DeepSeek run calls DeepSeek only; it does not also call OpenRouter. The opt-in applies to that one run and one PR only.
-- If the DeepSeek secret is missing, no paid request is made.
+- Runs on pull-request opened, synchronized, and reopened events.
+- Checks out PR code only for offline syntax and unit tests.
+- Uses read-only repository permissions.
+- Must never map provider credentials, access protected Environments, or call external AI providers.
+- Treats all PR code as untrusted.
+
+## 2. Manual external AI review (read-only)
+
+- Runs only through manual `workflow_dispatch` from trusted `main`; scheduled external model calls are disabled.
+- Checks out the exact trusted dispatch commit (`github.sha`), not a later moving `main` head.
+- Reads one explicitly selected PR as untrusted text; it never executes PR code.
+- Offline tests must pass before either provider job can start.
+- OpenRouter and DeepSeek use separate jobs and separate GitHub Environments.
+- The OpenRouter job receives only `OPENROUTER_API_KEY`; the DeepSeek job receives only `DEEPSEEK_API_KEY`.
+- Selecting DeepSeek is a one-run, one-PR paid authorization. It does not also call OpenRouter.
+- The runner rejects non-ASCII PR numbers, rejects non-manual events, and fails closed unless `AI_ENV_READY=verified`.
 - The workflow does not comment, approve, merge, or modify repository files.
-- Results are uploaded as a seven-day Actions artifact.
+- Results are uploaded as seven-day Actions artifacts.
 
 ## Sensitive-content handling
-- PR diffs are untrusted. The runner blocks external transmission when its best-effort detector finds a suspected credential/private-key pattern.
-- Pattern matching is not complete DLP and cannot guarantee that secrets, private URLs, personal data, or business-sensitive values are detected.
-- Do not place secrets or private information in public PRs. Rotate any credential that may have been exposed.
-- Artifacts may be accessible to repository users; redaction is not a secrecy guarantee.
+
+- The runner scans the complete PR diff before truncating model input. A suspected credential/private-key pattern blocks external transmission.
+- Pattern matching is only a best-effort tripwire, not complete DLP or a secrecy boundary. Unknown keys, private URLs, personal data, and business-sensitive content may be missed.
+- Never put secrets or private information in public PRs or workflow inputs. Workflow-dispatch inputs can be visible to people with repository access and may appear in run metadata.
+- Artifacts may be accessible to repository users. Treat model output as potentially sensitive even after redaction.
+- Rotate any credential that may have been exposed.
 
 ## Permissions and supply chain
+
 - Both workflows use read-only GitHub permissions.
 - Third-party Actions are pinned to full commit SHAs.
-- The PR test workflow contains no provider credentials. The AI review workflow runs only on schedule or manual dispatch using trusted default-branch code.
+- The PR test workflow has no provider credentials.
+- External AI review is manual-only and runs trusted default-branch code.
 
-## Important secret-boundary limitation
+## Provider Environment requirements
 
-The PR test workflow executes pull-request code and must never receive provider credentials. A same-repository PR can modify workflow YAML, so ordinary repository-level Actions secrets are not an adequate boundary.
+The PR test workflow executes untrusted PR code and must never receive provider credentials.
 
-The provider workflow is restricted to dispatches from `main` and references the `ai-provider-secrets` GitHub Environment. The Owner must create that Environment, configure required reviewers and main-only deployment branches, and place `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY` only in its Environment secrets—not ordinary repository-level secrets. Until those settings are independently verified, provider credentials must not be added and this security boundary remains unverified. A separate secret broker/repository is an alternative.
+The external review workflow uses two distinct Environments:
+
+1. `openrouter-review` for the OpenRouter free-route key.
+2. `deepseek-paid-review` for the DeepSeek paid key.
+
+For each Environment, the Owner must:
+- Configure required reviewers and restrict deployment branches to `main`.
+- Verify the Environment actually exists and its protection rules are enabled.
+- Store only the corresponding provider key in that Environment's secrets.
+- Keep repository-level provider secrets absent.
+- Set the Environment variable `AI_ENV_READY=verified` only after verifying the preceding controls.
+
+Do not create a repository-level `AI_ENV_READY` variable. Repository-level variables can be inherited by workflows and could satisfy the runtime readiness check when an Environment is missing or misconfigured. GitHub automatically creates a missing Environment without protection rules; the readiness variable is a fail-closed tripwire, not proof that protection is configured.
+
+If an independent required reviewer is unavailable, do not configure the DeepSeek key or run the paid path. A checkbox alone is not sufficient approval. The current repository collaborator arrangement has not been independently verified as having an eligible independent reviewer. Until all settings are verified, add no provider credentials and do not run either external-provider job. A separate secret broker/repository is an alternative.
 
 ## iPhone operation
-After the PR is merged, open the repository's Actions tab:
-- Use **PR offline tests (read-only)** to inspect pull-request test results.
-- Use **Automated PR review (read-only)** for scheduled/manual AI review and its artifact.
 
-For a paid one-PR DeepSeek review:
-1. Open Actions -> Automated PR review (read-only) -> Run workflow.
-2. Enter exactly one PR number.
-3. Select `enable_deepseek` only when authorizing that one paid API call.
-4. Start the workflow and inspect the artifact.
+After this PR is merged and the Owner has independently verified the matching Environment, open the repository's Actions tab and select **Automated PR review (manual, read-only)**.
+
+- Enter exactly one PR number.
+- Leave `enable_deepseek` unchecked for the OpenRouter path.
+- Select `enable_deepseek` only when explicitly authorizing that one paid DeepSeek request.
+- For DeepSeek, an independent required reviewer must approve the Environment deployment before the job can access its key.
 
 Do not create an `ALLOW_PAID_MODELS` repository variable. The runner does not use a persistent paid-model switch.
