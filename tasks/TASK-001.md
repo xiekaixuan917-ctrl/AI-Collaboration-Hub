@@ -20,7 +20,6 @@
 - **created_at**：2026-12-16
 - **updated_at**：2026-12-20
 - **baseline_sha**：9be15a101a962da9eda0cd6bd9970e1fba5a31d3
-- **current_head_sha**：92f67e58579d4f40d7a7fb881e06f8286662f9de
 - **protocol_file_sha**：87599ea166a2f369853bad84cde029c37df419d0
 - **blockers**：第三轮独立审查尚未完成；main 分支保护规则详情、连接器令牌实际权限和邮箱隐私设置无法由当前连接器独立验证，须由 Owner 在合并前检查。
  
@@ -29,4 +28,5 @@
 - **2026-12-16 | Owner → ChatGPT | 授权修订**：Owner 指示继续处理 Claude 第二轮审查意见。授权范围为 PR #1 的功能分支修订；不包含合并 PR、修改 main、变更仓库设置或凭据。
 - **2026-12-16 | ChatGPT | 基线核验**：确认任务基线 main SHA 为 9be15a101a962da9eda0cd6bd9970e1fba5a31d3；审查报告针对旧 head 66286aa9bfb9a647f74d558b7825d5f3d00ce8df。
 - **2026-12-16 | ChatGPT | 修订交付**：按 Claude 第二轮发现修订协议至 v1.2.0，并更新 README 导航和历史说明。最终 head SHA 待提交后补录；本任务仍待 Claude 第三轮审查和 Owner 决定。
-- **2026-12-20 | ChatGPT | 状态核验**：重新核对 PR #1，当前 head SHA 为 `92f67e58579d4f40d7a7fb881e06f8286662f9de`，协议文件 SHA 为 `87599ea166a2f369853bad84cde029c37df419d0`。当前未发现任何 GitHub Review 提交；Claude r2 只针对旧 SHA，不能作为 v1.2.0 的有效审查。PR 仍 open/blocked，等待独立第三轮审查与 Owner 后续决定。
+- **2026-12-20 | ChatGPT | 状态核验（历史快照）**：当时核对的 PR head SHA 为 `92f67e58579d4f40d7a7fb881e06f8286662f9de`，协议文件 SHA 为 `87599ea166a2f369853bad84cde029c37df419d0`。该 head 值仅为历史快照，不代表当前 head；当前 head 以 GitHub PR 元数据为准。当前未发现任何 GitHub Review 提交；Claude r2 只针对旧 SHA，不能作为 v1.2.0 的有效审查。
+- **2026-12-20 | ChatGPT | 本轮核验（更新前快照）**：更新前读取到 PR #1 head SHA `35177673bf52268ae2986350915efeca358caa3f`。为避免任务记录中的 head SHA 在后续提交后过期，当前 head 不再作为静态字段维护；以 PR 元数据和每轮审查报告中的 SHA 为准。PR #1 仍 open/blocked，等待独立第三轮审查与 Owner 后续决定。
