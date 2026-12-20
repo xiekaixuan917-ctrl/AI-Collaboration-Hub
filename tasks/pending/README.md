@@ -1,11 +1,7 @@
-# Pending Tasks
+# Pending Tasks — Legacy Navigation
 
-Tasks waiting to be started by ChatGPT or Claude.
+This directory is retained for legacy navigation only. New formal task records must be created at tasks/TASK-编号.md on main.
 
-Each task should include:
-- Task title
-- Objective
-- Assigned assistant
-- Requirements
-- Expected deliverables
-- Status
+The main branch task file is the authoritative source for assignee, status, risk, and History. Owner creates and assigns tasks; AI assistants do not self-assign.
+
+See [the collaboration protocol](../../docs/AI_HANDOFF_PROTOCOL.md) for the current workflow.
