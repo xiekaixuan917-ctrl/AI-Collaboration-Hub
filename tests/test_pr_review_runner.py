@@ -15,6 +15,22 @@ class ReviewRunnerTests(unittest.TestCase):
         self.assertTrue(contains_suspected_secret("-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----"))
         self.assertFalse(contains_suspected_secret("ordinary documentation with no credentials"))
 
+    def test_common_provider_tokens_and_connection_strings_are_blocked(self):
+        samples = [
+            "AIza" + "A" * 35,
+            "xoxb-" + "1234567890-abcdef",
+            "glpat-" + "a" * 24,
+            "sk_live_" + "a" * 20,
+            "npm_" + "a" * 36,
+            "eyJ" + "a" * 20 + "." + "b" * 20 + "." + "c" * 20,
+            "postgres://user:example-password@db.example.invalid:5432/app",
+            "-----BEGIN RSA PRIVATE KEY-----\\npartial key material",
+            '{"client_secret": "abcdefghijklmnop123456"}',
+        ]
+        for sample in samples:
+            with self.subTest(sample=sample[:16]):
+                self.assertTrue(contains_suspected_secret(sample))
+
     def test_redaction_remains_best_effort(self):
         self.assertNotIn("ghp_abcdefghijklmnopqrstuvwxyz", redact_secrets("ghp_abcdefghijklmnopqrstuvwxyz"))
 
