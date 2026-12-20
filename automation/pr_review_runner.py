@@ -11,24 +11,23 @@ MAX_OUTPUT_TOKENS = 1200
 
 SECRET_PATTERNS = [
     # Assignment-style credentials, including JSON/YAML and common environment names.
-    re.compile(r"(?i)(api[_-]?key|access[_-]?key|account[_-]?key|token|secret|password|private[_-]?key)[^\\S\\r\\n]*[:=][^\\S\\r\\n]*[^\\s,;]{12,}"),
-    re.compile(r"(?i)Bearer\\s+[A-Za-z0-9._~+/-]{12,}"),
+    re.compile(r"(?i)(api[_-]?key|access[_-]?key|account[_-]?key|token|secret|password|private[_-]?key)[^\S\r\n]*[:=][^\S\r\n]*[^\s,;]{12,}"),
+    re.compile(r"(?i)Bearer\s+[A-Za-z0-9._~+/-]{12,}"),
     # Common provider-specific token formats.
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9]{20,}\\b"),
-    re.compile(r"\\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\\b"),
-    re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}\\b"),
-    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
-    re.compile(r"\\bAIza[0-9A-Za-z_-]{35}\\b"),
-    re.compile(r"\\bxox[baprs]-[0-9A-Za-z-]{10,}\\b"),
-    re.compile(r"\\bglpat-[A-Za-z0-9_-]{20,}\\b"),
-    re.compile(r"\\bnpm_[A-Za-z0-9]{30,}\\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9]{20,}\b"),
+    re.compile(r"\b(?:sk|rk)_live_[A-Za-z0-9]{16,}\b"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
+    re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
+    re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b"),
+    re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bnpm_[A-Za-z0-9]{30,}\b"),
     # JWTs and database URLs containing an embedded password.
-    re.compile(r"\\beyJ[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,}\\b"),
-    re.compile(r"(?i)\\b(?:postgres(?:ql)?|mysql|mongodb(?:\\+srv)?):\\/\\/[^:\\s/@]+:[^@\\s]{4,}@[^\\s]+"),
+    re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b"),
+    re.compile(r"(?i)\b(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?):\/\/[^:\s/@]+:[^@\s]{4,}@[^ \s]+"),
     # Detect even an incomplete private-key block; do not require an END marker.
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]{0,4096}"),
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]{0,4096}"),
 ]
-
 def redact_secrets(value):
     for pattern in SECRET_PATTERNS:
         value = pattern.sub("[REDACTED_SECRET]", value)
