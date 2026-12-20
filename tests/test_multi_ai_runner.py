@@ -36,6 +36,7 @@ class MultiAIRunnerTests(unittest.TestCase):
     def test_common_tokens_and_database_password_are_blocked(self):
         samples = [
             "ghp_" + "a" * 25,
+            "github_pat_" + "a" * 30,
             "AIza" + "A" * 35,
             "xoxb-1234567890-abcdef",
             "postgres://user:example-password@db.example.invalid:5432/app",
