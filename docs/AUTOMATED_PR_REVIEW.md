@@ -32,9 +32,9 @@ This automation has two deliberately separated workflows.
 
 ## Important secret-boundary limitation
 
-The current PR test workflow does not map provider credentials. However, a same-repository pull request can modify its own workflow YAML, and GitHub may make repository-level Actions secrets available to same-repository PR workflows. Therefore, the absence of secret references in the current file is not a complete security boundary.
+The PR test workflow executes pull-request code and must never receive provider credentials. A same-repository PR can modify workflow YAML, so ordinary repository-level Actions secrets are not an adequate boundary.
 
-Before granting write access to additional agents or collaborators, move provider credentials out of ordinary repository-level secrets into a protected GitHub Environment with required reviewers, or use a separate secret broker/repository. Verify the actual environment protection before treating this risk as closed. The current repository's collaborator and secret configuration has not been independently verified here.
+The provider workflow is restricted to dispatches from `main` and references the `ai-provider-secrets` GitHub Environment. The Owner must create that Environment, configure required reviewers and main-only deployment branches, and place `OPENROUTER_API_KEY` / `DEEPSEEK_API_KEY` only in its Environment secrets—not ordinary repository-level secrets. Until those settings are independently verified, provider credentials must not be added and this security boundary remains unverified. A separate secret broker/repository is an alternative.
 
 ## iPhone operation
 After the PR is merged, open the repository's Actions tab:
