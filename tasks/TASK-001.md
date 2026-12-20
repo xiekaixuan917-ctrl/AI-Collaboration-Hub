@@ -1,10 +1,10 @@
-# TASK-001：修订双 AI 任务交接协议至 v1.2.0
+# TASK-001：修订双 AI 任务交接协议至 v1.2.1
 
 - **task_id**：TASK-001
 - **title**：修订双 AI 任务交接协议并统一仓库说明
-- **goal**：根据 Claude 第二轮审查，修复影响协议可执行性的 P1 问题，并统一 README 导航。
+- **goal**：根据 Claude 第二轮审查及后续复核，修复影响协议可执行性的 P1 问题、审查 SHA 循环依赖和审查身份记录，并统一 README 导航。
 - **context**：PR #1；Claude 第二轮报告审查 head SHA 66286aa9bfb9a647f74d558b7825d5f3d00ce8df，协议文件 SHA dc4235282386482b22477822ca05010abdcbd881。
-- **deliverables**：docs/AI_HANDOFF_PROTOCOL.md v1.2.0；根 README 和目录 README 更新；本任务记录；Claude 第二轮审查记录。
+- **deliverables**：docs/AI_HANDOFF_PROTOCOL.md v1.2.1；根 README 和目录 README 更新；本任务记录；Claude 第二轮审查记录。
 - **acceptance_criteria**：
   1. 明确 main 是任务权威副本、Owner 分配和并发处理规则。
   2. 定义 in-review 状态及状态转移。
@@ -20,7 +20,7 @@
 - **created_at**：2026-12-16
 - **updated_at**：2026-12-20
 - **baseline_sha**：9be15a101a962da9eda0cd6bd9970e1fba5a31d3
-- **protocol_file_sha**：24cdcfaf61cafee4e622e34caa1feafd92128851
+- **protocol_file_sha**：26a8a9a83b249fcb95463a9359230f754fafe846
 - **blockers**：第三轮独立审查尚未完成；main 分支保护规则详情、连接器令牌实际权限和邮箱隐私设置无法由当前连接器独立验证，须由 Owner 在合并前检查。审查报告不得写入被审 PR head 分支，以免使其自身审查 SHA 失效。
  
 ## History
